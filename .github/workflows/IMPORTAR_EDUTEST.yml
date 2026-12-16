@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "EDUTEST_CORRIGIDO_v0.2.0.zip"
-
 permissions:
   contents: write
 
