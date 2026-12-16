@@ -13,6 +13,7 @@ permissions:
 jobs:
   importar:
     runs-on: ubuntu-latest
+
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -23,26 +24,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           ZIP="EDUTEST_CORRIGIDO_v0.2.0.zip"
           DEST="/tmp/edutest-pacote"
 
-          test -f "$ZIP"
+          test -f "$ZIP" || {
+            echo "::error::Arquivo ZIP não encontrado: $ZIP"
+            exit 1
+          }
+
           mkdir -p "$DEST"
           unzip -q "$ZIP" -d "$DEST"
 
-          SOURCE="$DEST/EDUTEST_CORRIGIDO"
-          test -d "$SOURCE"
+          if [ -d "$DEST/EDUTEST_CORRIGIDO" ]; then
+            SOURCE="$DEST/EDUTEST_CORRIGIDO"
+          else
+            SOURCE="$DEST"
+          fi
 
-          cp -a "$SOURCE/." .
+          # Importa o projeto, preservando os workflows existentes no GitHub.
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/workflows/***' \
+            "$SOURCE/" ./
+
           rm -f "$ZIP"
 
       - name: Salvar arquivos atualizados no GitHub
         shell: bash
         run: |
           set -euo pipefail
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add -A
+
           if git diff --cached --quiet; then
             echo "Nenhuma alteração para salvar."
           else
