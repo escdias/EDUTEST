@@ -1,0 +1,51 @@
+name: Importar pacote EDUTEST
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "EDUTEST_CORRIGIDO_v0.2.0.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extrair e instalar pacote
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="EDUTEST_CORRIGIDO_v0.2.0.zip"
+          DEST="/tmp/edutest-pacote"
+
+          test -f "$ZIP"
+          mkdir -p "$DEST"
+          unzip -q "$ZIP" -d "$DEST"
+
+          SOURCE="$DEST/EDUTEST_CORRIGIDO"
+          test -d "$SOURCE"
+
+          cp -a "$SOURCE/." .
+          rm -f "$ZIP"
+
+      - name: Salvar arquivos atualizados no GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração para salvar."
+          else
+            git commit -m "Atualiza EDUTEST para v0.2.0"
+            git push
+          fi
