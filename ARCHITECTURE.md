@@ -1,20 +1,32 @@
-# Arquitetura inicial
+# Arquitetura do EDUTEST
+
+## Objetivo
+
+Manter o motor de testes independente dos sistemas testados. Integrações específicas devem ser implementadas em adaptadores, sem acoplar o núcleo a fornecedores ou plataformas.
 
 ## Camadas
-1. **Core**: modelos, resultados e contratos independentes de fornecedor.
-2. **Runner**: executa casos de teste e consolida resultados.
-3. **Adapters**: implementam comunicação com APIs, Android ou outros alvos.
-4. **Labs**: definem configurações e cenários de cada sistema.
-5. **Reports**: exportam resultados e evidências.
 
-## Primeiro recorte (MVP)
-Começar por testes de API do EDUAI, desde que exista um ambiente de teste e endpoints documentados. Depois adicionar testes Android por adaptador próprio.
+1. **Core:** modelos, estados, execução e consolidação.
+2. **CLI:** interface para iniciar execuções e solicitar relatórios.
+3. **Reports:** serialização dos resultados.
+4. **Adapters (futuro):** comunicação com APIs, aplicativos Android e outros alvos.
+5. **Labs (futuro):** cenários, dados e critérios de cada sistema, começando pelo EDUAI.
 
-## Estados de execução
-- `PASS`: condição esperada verificada.
-- `FAIL`: condição verificada e não satisfeita.
-- `BLOCKED`: não foi possível executar ou obter evidência suficiente.
+## Estados
+
+- `PASS`: condição satisfeita.
+- `FAIL`: condição não satisfeita após execução.
+- `BLOCKED`: execução impedida ou inconclusiva.
 - `NOT_RUN`: ainda não executado.
 
+## Fluxo
+
+`Caso de teste → Runner → TestResult → Summary → Relatório`
+
+## Limites atuais
+
+A versão 0.2.0 é uma fundação técnica local. A CLI executa um cenário demonstrativo; não acessa o EDUAI, não controla dispositivos Android e não executa testes externos sem adaptadores.
+
 ## Segurança
-Segredos somente em variáveis de ambiente ou gerenciador de segredos. Não registrar tokens, dados pessoais ou conteúdo sensível nos relatórios.
+
+Segredos devem ser fornecidos por variáveis de ambiente ou gerenciador de segredos. Evitar registrar credenciais, dados pessoais ou conteúdo sensível nas evidências e relatórios.

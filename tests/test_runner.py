@@ -3,44 +3,19 @@ from edutest.core.models import TestStatus
 
 
 def test_runner_pass():
-    runner = TestRunner()
-
-    result = runner.run_test(
-        test_id="001",
-        name="Teste aprovado",
-        action=lambda: 10,
-        expected=10,
-    )
-
-    assert result.status == TestStatus.PASS
+    result = TestRunner().run_test("001", "Teste aprovado", lambda: 10, expected=10)
+    assert result.status is TestStatus.PASS
 
 
 def test_runner_fail():
-    runner = TestRunner()
-
-    result = runner.run_test(
-        test_id="002",
-        name="Teste reprovado",
-        action=lambda: 5,
-        expected=10,
-    )
-
-    assert result.status == TestStatus.FAIL
+    result = TestRunner().run_test("002", "Teste reprovado", lambda: 5, expected=10)
+    assert result.status is TestStatus.FAIL
 
 
-def test_runner_exception():
-    runner = TestRunner()
-
+def test_runner_exception_is_blocked():
     def action():
         raise ValueError("Erro simulado")
 
-    result = runner.run_test(
-        test_id="003",
-        name="Teste de exceção",
-        action=action,
-        expected=10,
-    )
-
-    # Uma exceção impede a conclusão normal do teste.
-    assert result.status == TestStatus.BLOCKED
+    result = TestRunner().run_test("003", "Teste de exceção", action, expected=10)
+    assert result.status is TestStatus.BLOCKED
     assert "Erro simulado" in result.details
