@@ -1,6 +1,7 @@
 name: Importar pacote EDUTEST
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
