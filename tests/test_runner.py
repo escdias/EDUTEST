@@ -9,7 +9,7 @@ def test_runner_pass():
         test_id="001",
         name="Teste aprovado",
         action=lambda: 10,
-        expected=10
+        expected=10,
     )
 
     assert result.status == TestStatus.PASS
@@ -22,7 +22,7 @@ def test_runner_fail():
         test_id="002",
         name="Teste reprovado",
         action=lambda: 5,
-        expected=10
+        expected=10,
     )
 
     assert result.status == TestStatus.FAIL
@@ -38,8 +38,9 @@ def test_runner_exception():
         test_id="003",
         name="Teste de exceção",
         action=action,
-        expected=10
+        expected=10,
     )
 
-    assert result.status == TestStatus.FAIL
+    # Uma exceção impede a conclusão normal do teste.
+    assert result.status == TestStatus.BLOCKED
     assert "Erro simulado" in result.details
