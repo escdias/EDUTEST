@@ -2,19 +2,18 @@
 
 **Plataforma modular de automação e validação de software.**
 
-O EDUTEST foi concebido para executar verificações reproduzíveis, comparar resultados esperados e obtidos, classificar ocorrências e gerar relatórios. O núcleo não depende de um sistema externo; integrações com EDUAI, APIs ou Android serão adicionadas por adaptadores específicos.
+Versão **0.3.0 — Dashboard Web inicial**. O núcleo permanece independente e agora oferece um painel visual responsivo, API, histórico SQLite e relatórios JSON.
 
-## Estado desta versão
+## O que esta versão faz
 
-Versão **0.2.0 — fundação técnica**.
+- Executa cinco autotestes seguros do próprio núcleo EDUTEST.
+- Classifica resultados como `PASS`, `FAIL`, `BLOCKED` ou `NOT_RUN`.
+- Registra execuções e resultados em SQLite.
+- Exibe indicadores e histórico em um dashboard web responsivo.
+- Permite consultar detalhes e baixar relatório JSON.
+- Protege o dashboard com HTTP Basic quando credenciais são configuradas; em `EDUTEST_ENV=production`, credenciais são obrigatórias.
 
-- Núcleo de execução implementado.
-- Estados `PASS`, `FAIL`, `BLOCKED` e `NOT_RUN`.
-- Resumo de execução.
-- Exportação de relatório JSON.
-- Interface de linha de comando.
-- Testes automatizados e GitHub Actions.
-- Ainda não conectado ao EDUAI. A demonstração não testa funcionalidades reais do EDUAI.
+**Limite importante:** o botão “Executar autoteste” testa somente o próprio EDUTEST. Esta versão ainda não executa testes em EDUAI, aplicativos Android, sites ou APIs externas. Isso será feito por adaptadores específicos, com alvos e permissões definidos.
 
 ## Requisitos
 
@@ -37,67 +36,61 @@ Windows:
 .venv\Scripts\activate
 ```
 
-Instale o EDUTEST:
+Instalar:
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-## Executar
+## Iniciar o dashboard
 
-Ajuda:
 ```bash
-edutest --help
+edutest dashboard
 ```
 
-Cenário demonstrativo:
+Acesse `http://127.0.0.1:8765` no mesmo dispositivo/ambiente em que o servidor está rodando.
+
+Para configurar a porta:
 ```bash
-edutest run
+edutest dashboard --host 127.0.0.1 --port 8765
 ```
 
-Saída JSON no terminal:
+Para executar em um serviço de hospedagem, use o comando de inicialização abaixo e configure HTTPS no provedor:
 ```bash
-edutest run --format json
+edutest dashboard --host 0.0.0.0 --port 8000
 ```
 
-Salvar relatório JSON:
-```bash
-edutest run --output reports/relatorio.json
-```
+Antes de publicar em ambiente acessível pela internet, configure estas variáveis no painel seguro do provedor:
+- `EDUTEST_ENV=production`
+- `EDUTEST_USERNAME` com um nome de usuário próprio
+- `EDUTEST_PASSWORD` com uma senha forte e exclusiva
+- `EDUTEST_DB_PATH` apontando para armazenamento persistente
 
-Executar a suíte interna:
+Não inclua senhas em arquivos versionados ou no ZIP. Use os campos de variáveis/segredos do provedor. SQLite precisa de disco persistente no serviço de hospedagem para preservar o histórico entre reinicializações.
+
+## API disponível
+
+- `GET /api/health` — saúde e versão do serviço.
+- `GET /api/overview` — indicadores acumulados e estado dos ambientes.
+- `POST /api/runs/self-test` — executa cinco verificações internas e grava o histórico.
+- `GET /api/runs` — lista execuções recentes.
+- `GET /api/runs/{run_id}` — detalhes e resultados da execução.
+- `GET /api/runs/{run_id}/report.json` — relatório JSON para download.
+- `GET /docs` — documentação interativa da API (proteger junto com o dashboard).
+
+## Testes automatizados
+
 ```bash
 python -m pytest
 ```
 
-## Significado dos estados
+## Segurança
 
-- **PASS:** a condição verificada correspondeu ao esperado.
-- **FAIL:** a verificação foi executada, mas o resultado divergiu do esperado.
-- **BLOCKED:** uma exceção ou impedimento não permitiu concluir a verificação.
-- **NOT_RUN:** caso registrado, mas ainda não executado.
-
-Uma exceção não é tratada como falha funcional: sem uma execução concluída, o resultado é `BLOCKED`.
-
-## Estrutura
-
-```text
-.github/workflows/tests.yml   Automação do GitHub Actions
-src/edutest/core/models.py    Modelos e estados
-src/edutest/core/runner.py    Motor de execução
-src/edutest/reports.py        Relatórios JSON
-src/edutest/cli.py            Interface de comandos
-tests/                        Testes do próprio EDUTEST
-```
-
-## Segurança e confiabilidade
-
-- Não coloque tokens, senhas ou chaves no código ou no repositório.
-- Use variáveis de ambiente ou um gerenciador de segredos para integrações.
-- Testes que alteram dados devem usar homologação ou dados descartáveis.
-- Relatórios podem conter dados sensíveis: revise antes de compartilhar.
-- Um resultado demonstrativo não comprova a integração com o EDUAI.
+- Em produção, o aplicativo recusa acesso sem `EDUTEST_USERNAME` e `EDUTEST_PASSWORD`.
+- Use HTTPS no provedor de hospedagem; HTTP Basic não deve trafegar por HTTP público sem TLS.
+- Não armazene tokens, senhas, chaves ou dados sensíveis nos relatórios.
+- Não conecte ambientes de produção sem autorização e critérios de teste explícitos.
 
 ## Próxima etapa
 
-Criar um adaptador do laboratório EDUAI, com ambiente de homologação, endpoints documentados, dados de teste e critérios de aceitação verificáveis.
+Implementar adaptadores para aplicações e APIs externas, começando por um ambiente de homologação do EDUAI. A integração só será considerada ativa após testes de conectividade, autenticação, critérios de aceitação e evidências.

@@ -7,6 +7,8 @@ __pycache__/
 !.env.example
 reports/*
 !reports/.gitkeep
+data/*
+!data/.gitkeep
 dist/
 build/
 *.egg-info/

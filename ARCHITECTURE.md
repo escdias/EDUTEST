@@ -1,32 +1,35 @@
-# Arquitetura do EDUTEST
-
-## Objetivo
-
-Manter o motor de testes independente dos sistemas testados. Integrações específicas devem ser implementadas em adaptadores, sem acoplar o núcleo a fornecedores ou plataformas.
+# Arquitetura EDUTEST 0.3.0
 
 ## Camadas
 
-1. **Core:** modelos, estados, execução e consolidação.
-2. **CLI:** interface para iniciar execuções e solicitar relatórios.
-3. **Reports:** serialização dos resultados.
-4. **Adapters (futuro):** comunicação com APIs, aplicativos Android e outros alvos.
-5. **Labs (futuro):** cenários, dados e critérios de cada sistema, começando pelo EDUAI.
+1. **Core:** modelos, classificação, execução e consolidação dos testes.
+2. **Storage:** histórico de execuções e resultados em SQLite.
+3. **Reports:** construção e exportação de relatórios JSON.
+4. **Dashboard/API:** interface web responsiva e endpoints REST.
+5. **Adapters (futuro):** integrações isoladas com APIs, Android e outros sistemas.
+6. **Labs (futuro):** cenários e dados específicos de cada sistema.
+
+## Fluxo do autoteste
+
+`Dashboard → API → TestRunner/Core → TestResult → SQLite → Dashboard/Relatório`
 
 ## Estados
 
 - `PASS`: condição satisfeita.
-- `FAIL`: condição não satisfeita após execução.
-- `BLOCKED`: execução impedida ou inconclusiva.
-- `NOT_RUN`: ainda não executado.
+- `FAIL`: execução concluída e condição não satisfeita.
+- `BLOCKED`: exceção ou impedimento impossibilitou a avaliação.
+- `NOT_RUN`: caso registrado, mas ainda não executado.
 
-## Fluxo
+## Persistência
 
-`Caso de teste → Runner → TestResult → Summary → Relatório`
+SQLite guarda cada execução e seus resultados em tabelas separadas. O caminho do banco é configurável com `EDUTEST_DB_PATH`; o padrão é `data/edutest.sqlite3`.
 
-## Limites atuais
-
-A versão 0.2.0 é uma fundação técnica local. A CLI executa um cenário demonstrativo; não acessa o EDUAI, não controla dispositivos Android e não executa testes externos sem adaptadores.
+Em hospedagem, usar armazenamento persistente. O sistema não deve presumir que o disco temporário de um contêiner preserve histórico após reinicializações.
 
 ## Segurança
 
-Segredos devem ser fornecidos por variáveis de ambiente ou gerenciador de segredos. Evitar registrar credenciais, dados pessoais ou conteúdo sensível nas evidências e relatórios.
+Acesso pode ser protegido por HTTP Basic com `EDUTEST_USERNAME` e `EDUTEST_PASSWORD`. Em `EDUTEST_ENV=production`, a ausência das duas variáveis bloqueia o acesso. É obrigatório usar HTTPS em publicação pública. Segredos nunca devem ser incluídos no repositório.
+
+## Limites da versão
+
+O dashboard e a API executam apenas autotestes internos do EDUTEST. O EDUAI aparece como ambiente planejado, não conectado. Testes externos exigem adaptadores dedicados, homologação, escopos autorizados, dados de teste e critérios de aceitação.
