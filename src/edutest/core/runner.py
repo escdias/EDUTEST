@@ -1,53 +1,43 @@
-from collections.abc import Callable, Iterable
+from typing import Any, Callable
 
-from edutest.core.models import TestResult, TestStatus
-
-
-def run_check(
-    test_id: str,
-    name: str,
-    check: Callable[[], bool],
-    expected: str = "condição verdadeira"
-) -> TestResult:
-
-    try:
-        actual = check()
-
-    except Exception as exc:
-        return TestResult(
-            test_id=test_id,
-            name=name,
-            status=TestStatus.BLOCKED,
-            expected=expected,
-            details=f"{type(exc).__name__}: {exc}"
-        )
-
-    status = (
-        TestStatus.PASS
-        if actual is True
-        else TestStatus.FAIL
-    )
-
-    return TestResult(
-        test_id=test_id,
-        name=name,
-        status=status,
-        expected=expected,
-        actual=actual,
-        details="Verificação concluída."
-    )
+from .models import TestResult, TestStatus
 
 
-def summarize(results: Iterable[TestResult]) -> dict[str, int]:
+class TestRunner:
 
-    counts = {
-        status.value: 0
-        for status in TestStatus
-    }
+    def run_test(
+        self,
+        test_id: str,
+        name: str,
+        action: Callable[[], Any],
+        expected: Any
+    ) -> TestResult:
 
-    for result in results:
-        counts[result.status.value] += 1
+        try:
+            actual = action()
 
-    counts["TOTAL"] = sum(counts.values())
+            status = (
+                TestStatus.PASS
+                if actual == expected
+                else TestStatus.FAIL
+            )
 
-    return counts
+            return TestResult(
+                test_id=test_id,
+                name=name,
+                status=status,
+                expected=expected,
+                actual=actual,
+                details="Teste executado com sucesso."
+            )
+
+        except Exception as error:
+
+            return TestResult(
+                test_id=test_id,
+                name=name,
+                status=TestStatus.FAIL,
+                expected=expected,
+                actual=None,
+                details=f"Erro na execução: {error}"
+            )
