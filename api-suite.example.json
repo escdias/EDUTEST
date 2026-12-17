@@ -1,21 +1,21 @@
 {
-  "suite_name": "Verificação inicial de API",
+  "suite_name": "EDUTEST - Teste inicial",
   "tests": [
     {
       "test_id": "API-001",
-      "name": "Endpoint de saúde responde",
+      "name": "Verificar disponibilidade da API",
       "method": "GET",
-      "url": "https://SEU-DOMINIO.com/api/health",
+      "url": "https://httpbin.org/status/200",
       "expected_status": 200
     },
     {
       "test_id": "API-002",
-      "name": "Campo status da API está ok",
+      "name": "Validar resposta JSON",
       "method": "GET",
-      "url": "https://SEU-DOMINIO.com/api/health",
+      "url": "https://httpbin.org/json",
       "expected_status": 200,
-      "json_path": "status",
-      "expected_value": "ok"
+      "json_path": "slideshow.title",
+      "expected_value": "Sample Slide Show"
     }
   ]
 }
