@@ -1,0 +1,21 @@
+{
+  "suite_name": "Verificação inicial de API",
+  "tests": [
+    {
+      "test_id": "API-001",
+      "name": "Endpoint de saúde responde",
+      "method": "GET",
+      "url": "https://SEU-DOMINIO.com/api/health",
+      "expected_status": 200
+    },
+    {
+      "test_id": "API-002",
+      "name": "Campo status da API está ok",
+      "method": "GET",
+      "url": "https://SEU-DOMINIO.com/api/health",
+      "expected_status": 200,
+      "json_path": "status",
+      "expected_value": "ok"
+    }
+  ]
+}

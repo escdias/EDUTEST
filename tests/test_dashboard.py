@@ -17,7 +17,7 @@ def test_health_endpoint(monkeypatch, tmp_path):
     response = TestClient(app).get("/api/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
-    assert response.json()["version"] == "0.3.0"
+    assert response.json()["version"] == "0.4.0"
 
 
 def test_self_test_persists_history_and_report(monkeypatch, tmp_path):
