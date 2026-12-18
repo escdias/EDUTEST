@@ -201,7 +201,7 @@ def execute_self_test(store: Annotated[RunStore, Depends(get_store)]) -> dict:
 @app.get("/api/runs")
 def list_runs(
     store: Annotated[RunStore, Depends(get_store)],
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    limit: Annotated[int, Query(ge=1, le=100)] = 5,
 ) -> list[dict]:
     return store.list_runs(limit)
 
