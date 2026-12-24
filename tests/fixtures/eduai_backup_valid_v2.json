@@ -1,0 +1,32 @@
+{
+  "format": "eduai-local-backup",
+  "schemaVersion": 2,
+  "appVersion": "6.6.1-alpha01",
+  "exportedAt": "2026-12-23T20:00:00-03:00",
+  "data": {
+    "finances": [
+      {"id": 1001, "kind": "Receita", "description": "Exemplo fictício de receita", "amount": 100.0, "createdAt": 1798050000000}
+    ],
+    "tasks": [
+      {"id": 2001, "title": "Exemplo fictício de tarefa", "priority": "Normal", "done": false, "createdAt": 1798050000001}
+    ],
+    "notes": [
+      {"id": 3001, "text": "Nota demonstrativa sem dados pessoais", "category": "Geral", "createdAt": 1798050000002}
+    ],
+    "areaRecords": [
+      {"id": 4001, "area": "tecnologia", "title": "Registro de exemplo", "details": "Conteúdo inteiramente fictício.", "createdAt": 1798050000003}
+    ],
+    "habits": [
+      {"id": 5001, "title": "Hábito demonstrativo", "frequency": "Diária", "createdAt": 1798050000004, "archived": false}
+    ],
+    "habitCheckins": [
+      {"id": 6001, "habitId": 5001, "periodKey": "20261223", "completedAt": 1798050000005}
+    ],
+    "commitments": [
+      {"id": 7001, "title": "Compromisso demonstrativo", "details": "", "startsAt": 1798053600000, "reminderMinutes": 5, "completed": false, "createdAt": 1798050000006}
+    ],
+    "goals": [
+      {"id": 8001, "title": "Meta demonstrativa", "details": "", "progress": 25, "dueAt": 1800000000000, "createdAt": 1798050000007}
+    ]
+  }
+}
