@@ -1,0 +1,132 @@
+name: EDUTEST 0.6.0 - Diagnóstico local do backup EDUAI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  integrate-test-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Configurar Node.js para autoteste da página offline
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Extrair e verificar pacote aditivo
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="EDUTEST-EDUAI-DIAGNOSTIC-v0.6.0.zip"
+          test -s "$ZIP" || { echo "::error::Envie primeiro $ZIP para a raiz do repositório."; exit 1; }
+          DEST="$RUNNER_TEMP/edutest-0.6.0"
+          mkdir -p "$DEST"
+          unzip -q "$ZIP" -d "$DEST"
+          SOURCE="$DEST/EDUTEST-EDUAI-DIAGNOSTIC-v0.6.0"
+          test -s "$SOURCE/src/edutest/integrations/eduai_backup.py"
+          test -s "$SOURCE/tests/test_eduai_backup_diagnostics.py"
+          test -s "$SOURCE/tests/test_mobile_validator.js"
+          test -s "$SOURCE/tools/eduai-backup-diagnostic.html"
+          if find "$SOURCE" -type f \( -iname 'EDUAI-backup-*.json' -o -iname '*personal-backup*.json' \) | grep -q .; then
+            echo "::error::Pacote contém arquivo que parece backup pessoal. Integração cancelada."
+            exit 1
+          fi
+          if grep -Eiq '\b(fetch|XMLHttpRequest|WebSocket)\b' "$SOURCE/tools/eduai-backup-diagnostic.html"; then
+            echo "::error::A página offline contém uma API de rede não permitida."
+            exit 1
+          fi
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+
+      - name: Integrar addon 0.6.0 sem substituir o restante do EDUTEST
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -D -m 644 "$SOURCE/src/edutest/integrations/eduai_backup.py" src/edutest/integrations/eduai_backup.py
+          install -D -m 644 "$SOURCE/src/edutest/integrations/__init__.py" src/edutest/integrations/__init__.py
+          install -D -m 644 "$SOURCE/tests/test_eduai_backup_diagnostics.py" tests/test_eduai_backup_diagnostics.py
+          install -D -m 644 "$SOURCE/tests/test_mobile_validator.js" tests/test_mobile_validator.js
+          install -D -m 755 "$SOURCE/tools/diagnose_eduai_backup.py" tools/diagnose_eduai_backup.py
+          install -D -m 755 "$SOURCE/tools/compare_eduai_backups.py" tools/compare_eduai_backups.py
+          install -D -m 644 "$SOURCE/tools/eduai-backup-diagnostic.html" tools/eduai-backup-diagnostic.html
+          install -D -m 644 "$SOURCE/docs/EDUTEST-EDUAI-DIAGNOSTIC-0.6.0.md" docs/EDUTEST-EDUAI-DIAGNOSTIC-0.6.0.md
+          install -D -m 644 "$SOURCE/EDUTEST-0.6.0-ADDON-README.md" EDUTEST-0.6.0-ADDON-README.md
+          test -s tests/fixtures/eduai_backup_valid_v2.json
+
+      - name: Instalar EDUTEST com dependências de desenvolvimento
+        run: python -m pip install -e ".[dev]"
+
+      - name: Executar suíte completa do EDUTEST
+        run: python -m pytest -q
+
+      - name: Testar a ferramenta móvel offline
+        run: node tests/test_mobile_validator.js
+
+      - name: Validar fixture sintética EDUAI v2
+        run: |
+          python tools/diagnose_eduai_backup.py \
+            tests/fixtures/eduai_backup_valid_v2.json \
+            --report "$RUNNER_TEMP/edutest-eduai-diagnostic-sample-v0.6.0.json"
+
+      - name: Comparar fixture sintética com ela mesma
+        run: |
+          python tools/compare_eduai_backups.py \
+            tests/fixtures/eduai_backup_valid_v2.json \
+            tests/fixtures/eduai_backup_valid_v2.json \
+            --report "$RUNNER_TEMP/edutest-eduai-comparison-sample-v0.6.0.json"
+
+      - name: Publicar relatório sintético
+        uses: actions/upload-artifact@v7
+        with:
+          name: EDUTEST-EDUAI-DIAGNOSTIC-REPORT-v0.6.0
+          path: |
+            ${{ runner.temp }}/edutest-eduai-diagnostic-sample-v0.6.0.json
+            ${{ runner.temp }}/edutest-eduai-comparison-sample-v0.6.0.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Disponibilizar ferramenta offline para Android
+        uses: actions/upload-artifact@v7
+        with:
+          name: EDUTEST-EDUAI-OFFLINE-TOOL-v0.6.0
+          path: tools/eduai-backup-diagnostic.html
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Registrar integração na branch main
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f EDUTEST-EDUAI-DIAGNOSTIC-v0.6.0.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            src/edutest/integrations/eduai_backup.py \
+            src/edutest/integrations/__init__.py \
+            tests/test_eduai_backup_diagnostics.py \
+            tests/test_mobile_validator.js \
+            tools/diagnose_eduai_backup.py \
+            tools/compare_eduai_backups.py \
+            tools/eduai-backup-diagnostic.html \
+            docs/EDUTEST-EDUAI-DIAGNOSTIC-0.6.0.md \
+            EDUTEST-0.6.0-ADDON-README.md
+          git add -A -- EDUTEST-EDUAI-DIAGNOSTIC-v0.6.0.zip
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "::notice::Nenhuma alteração nova para registrar."
+          else
+            git commit -m "Add EDUTEST 0.6.0 local EDUAI backup diagnostics"
+            git push
+          fi
