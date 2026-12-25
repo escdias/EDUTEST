@@ -9,11 +9,11 @@ from __future__ import annotations
 import json
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
-VALIDATOR_VERSION = "0.5.0"
+VALIDATOR_VERSION = "0.6.0"
 EXPECTED_FORMAT = "eduai-local-backup"
 SUPPORTED_SCHEMA_VERSION = 2
 MAX_BACKUP_BYTES = 10 * 1024 * 1024
@@ -313,7 +313,7 @@ def validate_eduai_payload(payload: Any, *, source_name: str = "<memory>") -> di
             _check(checks, f"GROUP-{key.upper()}", label, "BLOCKED",
                    "Não verificado porque a versão do schema ainda não é suportada.", [f"data.{key}"])
         summary = _summary(checks)
-        return _build_report(source_name, schema, app_version, exported_at, checks, summary)
+        return _build_report(source_name, schema, app_version, exported_at, checks, summary, data=data)
 
     groups_to_check = _GROUPS if schema == 2 else tuple(x for x in _GROUPS if x[0] in _SCHEMA_V1_GROUPS)
     for key, label in groups_to_check:
@@ -336,18 +336,128 @@ def validate_eduai_payload(payload: Any, *, source_name: str = "<memory>") -> di
     return _build_report(source_name, schema if _is_int(schema) else None,
                          app_version if _is_text(app_version) else None,
                          exported_at if _is_text(exported_at) else None,
-                         checks, summary)
+                         checks, summary, data=data)
+
+
+def _inventory(data: dict[str, Any] | None, schema: int | None) -> dict[str, Any]:
+    """Return counts only; never copy record values into the inventory."""
+    keys = [key for key, _ in _GROUPS] + ["habitCheckins"]
+    counts: dict[str, int | None] = {}
+    for key in keys:
+        if not isinstance(data, dict):
+            counts[key] = None
+        elif schema not in (1, 2):
+            counts[key] = None
+        elif schema == 1 and key not in _SCHEMA_V1_GROUPS:
+            counts[key] = None
+        elif key not in data or not isinstance(data.get(key), list):
+            counts[key] = None
+        else:
+            counts[key] = len(data[key])
+    core_counts = [counts[key] for key, _ in _GROUPS]
+    known = [value for value in core_counts if value is not None]
+    empty = [key for key, _ in _GROUPS if counts[key] == 0]
+    populated = [key for key, _ in _GROUPS if isinstance(counts[key], int) and counts[key] > 0]
+    return {
+        "collections": counts,
+        "core_group_count": len(_GROUPS),
+        "groups_with_counts": len(known),
+        "populated_groups": populated,
+        "empty_groups": empty,
+        "core_record_total": sum(known),
+        "habit_checkin_total": counts["habitCheckins"],
+    }
+
+
+def _diagnostics(checks: list[dict[str, Any]], summary: dict[str, int],
+                 inventory: dict[str, Any], schema: int | None,
+                 exported_at: str | None, file_size_bytes: int | None,
+                 max_bytes: int) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    status = _overall_status(summary)
+    if status == "FAIL":
+        failed = [item["check_id"] for item in checks if item["status"] == "FAIL"]
+        items.append({
+            "code": "BACKUP-VALIDATION-FAILED", "severity": "ERROR",
+            "title": "Inconsistências encontradas",
+            "message": f"{len(failed)} verificação(ões) reprovaram. O arquivo original não foi alterado.",
+            "recommendation": "Revise os caminhos de campos indicados. Preserve o backup original e gere uma nova exportação no EDUAI antes de qualquer tentativa de recuperação.",
+            "related_checks": failed[:30],
+        })
+    if status == "BLOCKED":
+        code = "SCHEMA-UNSUPPORTED" if isinstance(schema, int) and schema > SUPPORTED_SCHEMA_VERSION else "SCHEMA-PARTIAL-COVERAGE"
+        items.append({
+            "code": code, "severity": "WARNING",
+            "title": "Validação incompleta por compatibilidade",
+            "message": "O arquivo não pôde ser homologado integralmente com a cobertura de schema disponível.",
+            "recommendation": "Não edite o JSON manualmente. Atualize o EDUTEST para suportar esse schema ou exporte novamente em uma versão compatível do EDUAI.",
+            "related_checks": [item["check_id"] for item in checks if item["status"] == "BLOCKED"][:30],
+        })
+    for key in inventory.get("empty_groups", []):
+        items.append({
+            "code": "EMPTY-GROUP", "severity": "INFO",
+            "title": "Coleção sem registros",
+            "message": f"A coleção data.{key} está vazia. Isso não é erro por si só.",
+            "recommendation": "Nenhuma ação é necessária se a coleção estava vazia intencionalmente.",
+            "related_checks": [f"DATA-{key.upper()}"],
+        })
+    if inventory.get("groups_with_counts") == len(_GROUPS) and inventory.get("core_record_total") == 0:
+        items.append({
+            "code": "BACKUP-EMPTY", "severity": "WARNING",
+            "title": "Backup sem registros principais",
+            "message": "As sete coleções principais estão presentes, mas não contêm registros.",
+            "recommendation": "Confirme no EDUAI se os dados deveriam estar vazios antes de usar esse arquivo para restauração.",
+            "related_checks": [f"DATA-{key.upper()}" for key, _ in _GROUPS],
+        })
+    if file_size_bytes is not None and max_bytes > 0 and file_size_bytes >= int(max_bytes * 0.8):
+        items.append({
+            "code": "FILE-NEAR-SIZE-LIMIT", "severity": "WARNING",
+            "title": "Arquivo próximo ao limite de leitura",
+            "message": f"O arquivo usa {file_size_bytes} bytes de um limite de {max_bytes} bytes.",
+            "recommendation": "Mantenha o arquivo no armazenamento local. Se exceder o limite, avalie uma exportação segmentada ou aumente o limite conscientemente.",
+            "related_checks": ["INPUT-SIZE"],
+        })
+    if _is_iso_datetime(exported_at):
+        parsed = datetime.fromisoformat(exported_at.replace("Z", "+00:00"))
+        now = datetime.now(timezone.utc)
+        if parsed.astimezone(timezone.utc) > now.replace(microsecond=0) + timedelta(hours=24):
+            items.append({
+                "code": "EXPORT-DATE-FUTURE", "severity": "WARNING",
+                "title": "Data de exportação no futuro",
+                "message": "exportedAt está mais de 24 horas à frente do relógio atual.",
+                "recommendation": "Confira a data e o fuso horário do aparelho usado para exportar o backup.",
+                "related_checks": ["META-EXPORTED-AT"],
+            })
+    if not items:
+        items.append({
+            "code": "NO-ADDITIONAL-FINDINGS", "severity": "INFO",
+            "title": "Nenhum alerta adicional",
+            "message": "Além das verificações estruturais, não foram identificados alertas de diagnóstico.",
+            "recommendation": "Mantenha o backup original em local privado e seguro.",
+            "related_checks": [],
+        })
+    return items
 
 
 def _build_report(source_name: str, schema: int | None, app_version: str | None,
                   exported_at: str | None, checks: list[dict[str, Any]],
-                  summary: dict[str, int]) -> dict[str, Any]:
+                  summary: dict[str, int], *, data: dict[str, Any] | None = None,
+                  file_size_bytes: int | None = None, max_bytes: int = MAX_BACKUP_BYTES,
+                  include_source_name: bool = True) -> dict[str, Any]:
+    inventory = _inventory(data, schema)
+    diagnostics = _diagnostics(checks, summary, inventory, schema, exported_at,
+                               file_size_bytes, max_bytes)
+    diagnostic_summary = {
+        severity: sum(1 for item in diagnostics if item["severity"] == severity)
+        for severity in ("INFO", "WARNING", "ERROR")
+    }
     return {
         "tool": "EDUTEST",
-        "validator": "EDUTEST EDUAI Backup Validator",
+        "validator": "EDUTEST EDUAI Backup Diagnostic",
         "validator_version": VALIDATOR_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source_file": Path(source_name).name,
+        "source_file": Path(source_name).name if include_source_name else None,
+        "input_file_size_bytes": file_size_bytes,
         "backup": {
             "format": EXPECTED_FORMAT,
             "schema_version": schema,
@@ -356,16 +466,21 @@ def _build_report(source_name: str, schema: int | None, app_version: str | None,
         },
         "status": _overall_status(summary),
         "summary": summary,
+        "data_inventory": inventory,
+        "diagnostic_summary": diagnostic_summary,
+        "diagnostics": diagnostics,
         "checks": checks,
         "privacy": {
             "read_only": True,
             "personal_record_content_included": False,
-            "note": "O relatório contém metadados, contagens e caminhos de campos; não reproduz o conteúdo dos registros.",
+            "network_access_used": False,
+            "note": "O relatório contém metadados, contagens e caminhos de campos; não reproduz títulos, notas, descrições nem valores financeiros.",
         },
     }
 
 
-def validate_eduai_backup(path: str | Path, *, max_bytes: int = MAX_BACKUP_BYTES) -> dict[str, Any]:
+def validate_eduai_backup(path: str | Path, *, max_bytes: int = MAX_BACKUP_BYTES,
+                          include_source_name: bool = True) -> dict[str, Any]:
     """Load and validate a backup JSON file without changing it."""
     file_path = Path(path)
     if not file_path.is_file():
@@ -373,21 +488,81 @@ def validate_eduai_backup(path: str | Path, *, max_bytes: int = MAX_BACKUP_BYTES
         _check(checks, "INPUT-001", "Arquivo de entrada", "FAIL",
                "O arquivo indicado não existe ou não é um arquivo regular.", ["input"])
         summary = _summary(checks)
-        return _build_report(file_path.name, None, None, None, checks, summary)
+        return _build_report(file_path.name, None, None, None, checks, summary,
+                             include_source_name=include_source_name)
     try:
         size = file_path.stat().st_size
         if size > max_bytes:
             checks = []
             _check(checks, "INPUT-SIZE", "Tamanho do arquivo", "FAIL",
                    f"Arquivo excede o limite de {max_bytes} bytes.", ["input.size"])
-            return _build_report(file_path.name, None, None, None, checks, _summary(checks))
+            return _build_report(file_path.name, None, None, None, checks, _summary(checks),
+                                 file_size_bytes=size, max_bytes=max_bytes,
+                                 include_source_name=include_source_name)
         raw = file_path.read_text(encoding="utf-8")
         payload = json.loads(raw, object_pairs_hook=_object_without_duplicate_keys,
                              parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Número JSON inválido: {value}")))
-    except (UnicodeDecodeError, json.JSONDecodeError, DuplicateJSONKeyError, OSError, ValueError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, DuplicateJSONKeyError, OSError, ValueError, RecursionError) as exc:
         checks = []
-        message = str(exc).splitlines()[0][:240]
         _check(checks, "INPUT-JSON", "Leitura do JSON", "FAIL",
-               f"Não foi possível ler um JSON UTF-8 válido ({type(exc).__name__}). Detalhe: {message}", ["input"])
-        return _build_report(file_path.name, None, None, None, checks, _summary(checks))
-    return validate_eduai_payload(payload, source_name=file_path.name)
+               f"Não foi possível ler um JSON UTF-8 válido ({type(exc).__name__}). O conteúdo de entrada foi omitido do relatório.", ["input"])
+        return _build_report(file_path.name, None, None, None, checks, _summary(checks),
+                             include_source_name=include_source_name)
+    report = validate_eduai_payload(payload, source_name=file_path.name)
+    report["source_file"] = file_path.name if include_source_name else None
+    report["input_file_size_bytes"] = size
+    report["diagnostics"] = _diagnostics(report["checks"], report["summary"],
+                                         report["data_inventory"],
+                                         report["backup"]["schema_version"],
+                                         report["backup"]["exported_at"], size, max_bytes)
+    report["diagnostic_summary"] = {
+        severity: sum(1 for item in report["diagnostics"] if item["severity"] == severity)
+        for severity in ("INFO", "WARNING", "ERROR")
+    }
+    return report
+
+
+def compare_eduai_backups(previous_path: str | Path, current_path: str | Path, *,
+                          include_source_names: bool = False) -> dict[str, Any]:
+    """Compare two backups using collection counts only; never compare record content."""
+    previous = validate_eduai_backup(previous_path, include_source_name=include_source_names)
+    current = validate_eduai_backup(current_path, include_source_name=include_source_names)
+    previous_schema = previous["backup"].get("schema_version")
+    current_schema = current["backup"].get("schema_version")
+    if previous["status"] == "FAIL" or current["status"] == "FAIL":
+        status = "FAIL"
+    elif previous["status"] == "BLOCKED" or current["status"] == "BLOCKED" or previous_schema != current_schema:
+        status = "BLOCKED"
+    else:
+        status = "PASS"
+    groups: dict[str, Any] = {}
+    comparable = status == "PASS"
+    for key, label in _GROUPS:
+        old_count = previous["data_inventory"]["collections"].get(key)
+        new_count = current["data_inventory"]["collections"].get(key)
+        delta = new_count - old_count if comparable and isinstance(old_count, int) and isinstance(new_count, int) else None
+        groups[key] = {"label": label, "previous_count": old_count,
+                       "current_count": new_count, "delta": delta}
+    old_total = previous["data_inventory"].get("core_record_total")
+    new_total = current["data_inventory"].get("core_record_total")
+    total_delta = new_total - old_total if comparable and isinstance(old_total, int) and isinstance(new_total, int) else None
+    return {
+        "tool": "EDUTEST",
+        "comparison_version": VALIDATOR_VERSION,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "status": status,
+        "previous": {"source_file": previous["source_file"],
+                     "schema_version": previous_schema,
+                     "app_version": previous["backup"].get("app_version"),
+                     "validation_status": previous["status"]},
+        "current": {"source_file": current["source_file"],
+                    "schema_version": current_schema,
+                    "app_version": current["backup"].get("app_version"),
+                    "validation_status": current["status"]},
+        "inventory_delta": {"groups": groups, "previous_total": old_total,
+                            "current_total": new_total, "total_delta": total_delta},
+        "privacy": {"record_values_compared": False,
+                    "personal_record_content_included": False,
+                    "note": "A comparação usa somente metadados e contagens por coleção; não compara nem reproduz conteúdo pessoal."},
+        "next_step": "Revise os deltas de contagem. Um aumento ou redução não prova perda ou criação indevida; avalie junto ao histórico de uso do aplicativo."
+    }

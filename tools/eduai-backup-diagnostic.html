@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b1110">
+<title>EDUTEST — Diagnóstico local EDUAI</title>
+<style>
+:root{color-scheme:dark;--bg:#090e0d;--panel:#111a17;--panel2:#16221d;--line:#263a30;--text:#edf6ef;--muted:#a4b7aa;--green:#63e68b;--green2:#b0ffbf;--warn:#ffd36b;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14241a 0,#090e0d 52%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}main{max-width:780px;margin:0 auto;padding:24px 0 40px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#8aff9b,#18a94e);color:#05210e;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 0 28px #3eea7540}.brand strong{display:block;font-size:17px;letter-spacing:.04em}.brand small{color:var(--muted)}h1{font-size:clamp(25px,6vw,36px);line-height:1.15;margin:8px 0 10px}.lead{color:var(--muted);margin:0 0 18px}.privacy{display:inline-flex;gap:8px;align-items:center;border:1px solid #2a6640;background:#102419;color:var(--green2);padding:7px 11px;border-radius:999px;font-size:13px;font-weight:650}.card{background:linear-gradient(160deg,#142019,#101714);border:1px solid var(--line);border-radius:20px;padding:18px;margin:16px 0;box-shadow:0 12px 35px #0004}.card h2{font-size:17px;margin:0 0 8px}.hint{font-size:13px;color:var(--muted);margin:4px 0 14px}.field{display:block;border:1px dashed #41634b;border-radius:14px;padding:14px;background:#0d1511;margin:12px 0}.field strong{display:block;margin-bottom:4px}.field input{display:block;width:100%;margin-top:9px;color:var(--muted);font-size:14px}.filename{display:block;color:var(--green2);font-size:12px;overflow-wrap:anywhere;margin-top:6px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}button{appearance:none;border:0;border-radius:13px;padding:13px 16px;font-weight:750;font-size:14px;cursor:pointer;background:linear-gradient(135deg,#9bffae,#38d66b);color:#062010;flex:1;min-width:145px}button.secondary{background:#1d2a23;color:#d9f3df;border:1px solid #3b5944}button:disabled{opacity:.45;cursor:not-allowed}.status{border-radius:14px;padding:13px 15px;border:1px solid var(--line);background:#0b130f;margin-top:14px}.status.pass{border-color:#2b7744}.status.fail{border-color:#934444}.status.blocked{border-color:#8a6d31}.status b{font-size:20px;letter-spacing:.03em}.status.pass b{color:var(--green)}.status.fail b{color:var(--red)}.status.blocked b{color:var(--warn)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{background:#0a120e;border:1px solid var(--line);border-radius:12px;padding:10px}.metric strong{font-size:22px;display:block}.metric span{font-size:11px;color:var(--muted)}.section-title{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:19px 0 8px}.item{padding:12px 0;border-top:1px solid #23332a}.item:first-child{border-top:0}.tag{font-size:11px;font-weight:800;letter-spacing:.04em;border-radius:7px;padding:3px 7px;display:inline-block;margin-right:7px}.tag.INFO{background:#1b2b22;color:#b9d6c1}.tag.WARNING{background:#3a2e14;color:var(--warn)}.tag.ERROR{background:#3b1e1e;color:var(--red)}.item p{margin:5px 0;color:#d3e0d5;font-size:13px}.muted{color:var(--muted)}.hidden{display:none!important}.foot{font-size:12px;color:var(--muted);text-align:center;padding:18px 8px}.small{font-size:12px;color:var(--muted)}@media(min-width:620px){.columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metrics{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="mark">ET</div><div><strong>EDUTEST</strong><small>Diagnóstico local de backup EDUAI · v0.6.0</small></div></div>
+  <h1>Verifique seu backup com segurança.</h1>
+  <p class="lead">Validação estrutural, integridade dos registros e comparação de snapshots — diretamente no navegador do aparelho.</p>
+  <div class="privacy">● 100% local · nenhum arquivo é enviado</div>
+
+  <section class="card">
+    <h2>1. Validar backup</h2>
+    <p class="hint">Selecione um arquivo JSON exportado pelo EDUAI. O conteúdo é lido apenas na memória desta página.</p>
+    <label class="field"><strong>Backup para validar</strong><span class="small">Arquivo .json do EDUAI</span><input id="backupFile" type="file" accept=".json,application/json"><span class="filename" id="backupName">Nenhum arquivo selecionado</span></label>
+    <div class="actions"><button id="validateBtn" disabled>Validar backup</button><button class="secondary" id="downloadBtn" disabled>Baixar relatório JSON</button></div>
+    <div id="validationResult" class="hidden"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Comparar dois backups</h2>
+    <p class="hint">Compara somente metadados e quantidade de registros por grupo. Não compara títulos, notas, descrições ou valores financeiros.</p>
+    <div class="columns">
+      <label class="field"><strong>Backup anterior</strong><input id="previousFile" type="file" accept=".json,application/json"><span class="filename" id="previousName">Nenhum arquivo selecionado</span></label>
+      <label class="field"><strong>Backup atual</strong><input id="currentFile" type="file" accept=".json,application/json"><span class="filename" id="currentName">Nenhum arquivo selecionado</span></label>
+    </div>
+    <div class="actions"><button id="compareBtn" class="secondary" disabled>Comparar snapshots</button><button id="downloadCompareBtn" disabled>Baixar comparação</button></div>
+    <div id="compareResult" class="hidden"></div>
+  </section>
+  <p class="foot">Não fecha nem altera o arquivo original. Mantenha backups e relatórios em armazenamento privado. Esta página não usa rede, API, cookies ou bibliotecas externas.</p>
+</main>
+
+<script id="validator-core">
+(function (root) {
+  "use strict";
+  const VERSION = "0.6.0";
+  const FORMAT = "eduai-local-backup";
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const GROUPS = [
+    ["finances", "Finanças"], ["tasks", "Tarefas"], ["notes", "Notas e memória"],
+    ["areaRecords", "Registros das áreas"], ["habits", "Hábitos"],
+    ["commitments", "Agenda / compromissos"], ["goals", "Metas"]
+  ];
+  const V1 = new Set(["finances", "tasks", "notes", "areaRecords"]);
+  const okText = (v, empty=false) => typeof v === "string" && (empty || v.trim().length > 0);
+  const int = v => Number.isSafeInteger(v) && !Object.is(v, -0);
+  const posInt = v => int(v) && v > 0;
+  const number = v => typeof v === "number" && Number.isFinite(v);
+  const timestamp = v => posInt(v);
+  const isoDate = v => typeof v === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && !Number.isNaN(Date.parse(v));
+
+  function parseStrictJson(text) {
+    let i = 0;
+    const ws = () => { while (/\s/.test(text[i] || "") && i < text.length) i++; };
+    function stringValue() {
+      const start = i;
+      if (text[i] !== '"') throw new Error("JSON inválido: string esperada.");
+      i++;
+      let escaped = false;
+      while (i < text.length) {
+        const ch = text[i++];
+        if (escaped) { escaped = false; continue; }
+        if (ch === "\\") { escaped = true; continue; }
+        if (ch === '"') {
+          try { return JSON.parse(text.slice(start, i)); }
+          catch (_) { throw new Error("JSON inválido: string malformada."); }
+        }
+        if (ch.charCodeAt(0) < 0x20) throw new Error("JSON inválido: caractere de controle em string.");
+      }
+      throw new Error("JSON inválido: string não terminada.");
+    }
+    function value(depth) {
+      if (depth > 100) throw new Error("JSON excede a profundidade máxima de 100 níveis.");
+      ws(); const ch = text[i];
+      if (ch === '"') return stringValue();
+      if (ch === "{") {
+        i++; ws(); const obj = Object.create(null); const seen = new Set();
+        if (text[i] === "}") { i++; return obj; }
+        while (i < text.length) {
+          ws(); const key = stringValue();
+          if (seen.has(key)) throw new Error("JSON contém chave repetida em um objeto.");
+          seen.add(key); ws(); if (text[i++] !== ":") throw new Error("JSON inválido: ':' esperado.");
+          obj[key] = value(depth + 1); ws();
+          if (text[i] === "}") { i++; return obj; }
+          if (text[i++] !== ",") throw new Error("JSON inválido: ',' ou '}' esperado.");
+        }
+        throw new Error("JSON inválido: objeto não terminado.");
+      }
+      if (ch === "[") {
+        i++; ws(); const arr = [];
+        if (text[i] === "]") { i++; return arr; }
+        while (i < text.length) {
+          arr.push(value(depth + 1)); ws();
+          if (text[i] === "]") { i++; return arr; }
+          if (text[i++] !== ",") throw new Error("JSON inválido: ',' ou ']' esperado.");
+        }
+        throw new Error("JSON inválido: lista não terminada.");
+      }
+      for (const [literal, result] of [["true", true], ["false", false], ["null", null]]) {
+        if (text.startsWith(literal, i)) { i += literal.length; return result; }
+      }
+      const match = text.slice(i).match(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+      if (match) { i += match[0].length; const n = Number(match[0]); if (!Number.isFinite(n)) throw new Error("JSON contém número não finito."); return n; }
+      throw new Error("JSON inválido próximo ao conteúdo informado.");
+    }
+    const result = value(0); ws();
+    if (i !== text.length) throw new Error("JSON contém conteúdo adicional após o objeto principal.");
+    return result;
+  }
+
+  function validatePayload(payload, sourceName="backup.json", sizeBytes=null) {
+    const checks = [];
+    const add = (id, name, status, details, evidence=[]) => checks.push({check_id:id,name,status,details,evidence});
+    const fail = (id,name,details,evidence=[]) => add(id,name,"FAIL",details,evidence);
+    const pass = (id,name,details,evidence=[]) => add(id,name,"PASS",details,evidence);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      fail("ROOT-001","Estrutura principal","A raiz do backup precisa ser um objeto JSON.",["$"]);
+      return buildReport(sourceName,sizeBytes,null,null,null,checks);
+    }
+    if (payload.format !== FORMAT) fail("META-FORMAT","Formato do backup","Formato não reconhecido.",["format"]);
+    else pass("META-FORMAT","Formato do backup","Formato EDUAI reconhecido.",["format"]);
+    const schema = payload.schemaVersion;
+    let blockedSchema = false;
+    if (!int(schema) || schema < 1) fail("META-SCHEMA","Versão do schema","schemaVersion precisa ser um inteiro positivo.",["schemaVersion"]);
+    else if (schema > 2) { add("META-SCHEMA","Versão do schema","BLOCKED","Schema mais recente que o suportado; compatibilidade não será presumida.",["schemaVersion"]); blockedSchema=true; }
+    else pass("META-SCHEMA","Versão do schema",`Schema ${schema} reconhecido.`,["schemaVersion"]);
+    if (!okText(payload.appVersion)) fail("META-APP-VERSION","Versão do aplicativo","appVersion precisa ser texto não vazio.",["appVersion"]);
+    else pass("META-APP-VERSION","Versão do aplicativo","Metadado appVersion presente.",["appVersion"]);
+    if (!isoDate(payload.exportedAt)) fail("META-EXPORTED-AT","Data de exportação","exportedAt precisa ser ISO 8601 com fuso horário.",["exportedAt"]);
+    else pass("META-EXPORTED-AT","Data de exportação","Data ISO 8601 válida.",["exportedAt"]);
+    const data = payload.data;
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      fail("DATA-ROOT","Objeto de dados","O campo data precisa ser um objeto JSON.",["data"]);
+      return buildReport(sourceName,sizeBytes,schema,payload.appVersion,payload.exportedAt,checks,null);
+    }
+    pass("DATA-ROOT","Objeto de dados","Objeto data presente.",["data"]);
+    if (blockedSchema) {
+      GROUPS.forEach(([key,label]) => add(`GROUP-${key.toUpperCase()}`,label,"BLOCKED","Não verificado porque o schema ainda não é suportado.",[`data.${key}`]));
+      return buildReport(sourceName,sizeBytes,schema,payload.appVersion,payload.exportedAt,checks,data);
+    }
+    const groups = schema === 1 ? GROUPS.filter(([key])=>V1.has(key)) : GROUPS;
+    const validIds = {};
+    for (const [key,label] of groups) {
+      const list = data[key];
+      if (!Array.isArray(list)) { fail(`DATA-${key.toUpperCase()}`,`Estrutura: ${label}`,`data.${key} precisa existir e ser uma lista.`,[`data.${key}`]); continue; }
+      pass(`DATA-${key.toUpperCase()}`,`Estrutura: ${label}`,`Coleção válida com ${list.length} registro(s).`,[`data.${key}: ${list.length} registro(s)`]);
+      const errors=[]; const ids=new Set(); validIds[key]=new Set();
+      list.forEach((r,n)=>{
+        const at=`data.${key}[${n}]`;
+        if (!r || typeof r!=="object" || Array.isArray(r)) {errors.push(`${at} precisa ser um objeto.`);return;}
+        if (!posInt(r.id)) errors.push(`${at}.id precisa ser inteiro positivo.`);
+        else if (ids.has(r.id)) errors.push(`${at}.id está duplicado na coleção.`);
+        else {ids.add(r.id);validIds[key].add(r.id);}
+        if (!timestamp(r.createdAt)) errors.push(`${at}.createdAt precisa ser timestamp positivo em milissegundos.`);
+        if (key==="finances") {
+          if(!okText(r.kind))errors.push(`${at}.kind precisa ser texto.`);
+          if(!okText(r.description))errors.push(`${at}.description precisa ser texto.`);
+          if(!number(r.amount)||r.amount<0)errors.push(`${at}.amount precisa ser número finito não negativo.`);
+        } else if(key==="tasks") {
+          if(!okText(r.title))errors.push(`${at}.title precisa ser texto.`);
+          if(!okText(r.priority))errors.push(`${at}.priority precisa ser texto.`);
+          if(typeof r.done!=="boolean")errors.push(`${at}.done precisa ser booleano.`);
+        } else if(key==="notes") {
+          if(!okText(r.text))errors.push(`${at}.text precisa ser texto.`);
+          if("category" in r&&!okText(r.category,true))errors.push(`${at}.category precisa ser texto.`);
+        } else if(key==="areaRecords") {
+          for(const f of ["area","title","details"])if(!okText(r[f],f==="details"))errors.push(`${at}.${f} precisa ser texto válido.`);
+        } else if(key==="habits") {
+          if(!okText(r.title))errors.push(`${at}.title precisa ser texto.`);
+          if(!okText(r.frequency))errors.push(`${at}.frequency precisa ser texto.`);
+          if(typeof r.archived!=="boolean")errors.push(`${at}.archived precisa ser booleano.`);
+        } else if(key==="commitments") {
+          if(!okText(r.title))errors.push(`${at}.title precisa ser texto.`);
+          if(!okText(r.details,true))errors.push(`${at}.details precisa ser texto.`);
+          if(!timestamp(r.startsAt))errors.push(`${at}.startsAt precisa ser timestamp positivo.`);
+          if(!int(r.reminderMinutes))errors.push(`${at}.reminderMinutes precisa ser inteiro.`);
+          if(typeof r.completed!=="boolean")errors.push(`${at}.completed precisa ser booleano.`);
+          if("repeatRule" in r&&!okText(r.repeatRule,true))errors.push(`${at}.repeatRule precisa ser texto.`);
+          if("reminderDeliveredFor" in r&&!int(r.reminderDeliveredFor))errors.push(`${at}.reminderDeliveredFor precisa ser inteiro.`);
+        } else if(key==="goals") {
+          if(!okText(r.title))errors.push(`${at}.title precisa ser texto.`);
+          if(!okText(r.details,true))errors.push(`${at}.details precisa ser texto.`);
+          if(!number(r.progress)||r.progress<0||r.progress>100)errors.push(`${at}.progress precisa estar entre 0 e 100.`);
+          if(!timestamp(r.dueAt))errors.push(`${at}.dueAt precisa ser timestamp positivo.`);
+        }
+      });
+      if(errors.length)fail(`RECORDS-${key.toUpperCase()}`,`Integridade: ${label}`,`${errors.length} problema(s) encontrados.`,errors.slice(0,20));
+      else pass(`RECORDS-${key.toUpperCase()}`,`Integridade: ${label}`,`${list.length} registro(s) válidos; nenhum ID duplicado.`,[`data.${key}: ${list.length} registro(s)`]);
+    }
+    if(schema===2) {
+      const list=data.habitCheckins;
+      if(!Array.isArray(list))fail("DATA-HABITCHECKINS","Estrutura: Check-ins de hábitos","data.habitCheckins precisa existir e ser lista.",["data.habitCheckins"]);
+      else {
+        pass("DATA-HABITCHECKINS","Estrutura: Check-ins de hábitos",`Coleção válida com ${list.length} registro(s).`,[`data.habitCheckins: ${list.length}`]);
+        const errors=[], ids=new Set(), periods=new Set(), habits=validIds.habits||new Set();
+        list.forEach((r,n)=>{
+          const at=`data.habitCheckins[${n}]`;
+          if(!r||typeof r!=="object"||Array.isArray(r)){errors.push(`${at} precisa ser objeto.`);return;}
+          if(!posInt(r.id))errors.push(`${at}.id precisa ser inteiro positivo.`);
+          else if(ids.has(r.id))errors.push(`${at}.id está duplicado.`); else ids.add(r.id);
+          if(!int(r.habitId)||!habits.has(r.habitId))errors.push(`${at}.habitId não referencia hábito existente.`);
+          let validPeriod=false;
+          if(typeof r.periodKey==="string"&&/^\d{8}$/.test(r.periodKey)){
+            const y=Number(r.periodKey.slice(0,4)),m=Number(r.periodKey.slice(4,6)),d=Number(r.periodKey.slice(6,8));
+            const dt=new Date(Date.UTC(y,m-1,d)); validPeriod=dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+          }
+          if(!validPeriod)errors.push(`${at}.periodKey precisa ser data válida YYYYMMDD.`);
+          if(!timestamp(r.completedAt))errors.push(`${at}.completedAt precisa ser timestamp positivo.`);
+          const pair=`${r.habitId}|${r.periodKey}`;
+          if(periods.has(pair))errors.push(`${at} repete o mesmo hábito no mesmo período.`); else periods.add(pair);
+        });
+        if(errors.length)fail("RECORDS-HABITCHECKINS","Integridade: Check-ins de hábitos",`${errors.length} problema(s) nos check-ins.`,errors.slice(0,20));
+        else pass("RECORDS-HABITCHECKINS","Integridade: Check-ins de hábitos",`${list.length} check-in(s) válido(s), com referências existentes.`,[`data.habitCheckins: ${list.length}`]);
+      }
+    } else if(schema===1) {
+      for(const [key,label] of [["habits","Hábitos"],["commitments","Agenda / compromissos"],["goals","Metas"],["habitCheckins","Check-ins de hábitos"]])add(`GROUP-${key.toUpperCase()}`,label,"BLOCKED","Schema 1 não oferece cobertura suficiente para este grupo.",[`data.${key}`]);
+      add("SCHEMA-COVERAGE","Cobertura dos sete grupos","BLOCKED","Schema 1 pode ser lido parcialmente, mas não comprova todos os grupos.",["schemaVersion: 1"]);
+    }
+    return buildReport(sourceName,sizeBytes,schema,payload.appVersion,payload.exportedAt,checks,data);
+  }
+
+  function inventory(data,schema) {
+    const counts={}; const keys=GROUPS.map(g=>g[0]).concat("habitCheckins");
+    keys.forEach(k=>counts[k]=!data||![1,2].includes(schema)?null:(schema===1&&!V1.has(k)?null:(Array.isArray(data[k])?data[k].length:null)));
+    const values=GROUPS.map(g=>counts[g[0]]).filter(v=>Number.isInteger(v));
+    return {collections:counts,core_group_count:GROUPS.length,groups_with_counts:values.length,
+      populated_groups:GROUPS.filter(g=>counts[g[0]]>0).map(g=>g[0]),
+      empty_groups:GROUPS.filter(g=>counts[g[0]]===0).map(g=>g[0]),
+      core_record_total:values.reduce((a,b)=>a+b,0),habit_checkin_total:counts.habitCheckins};
+  }
+  function buildReport(source,size,schema,appVersion,exportedAt,checks,data=null) {
+    const summary={PASS:0,FAIL:0,BLOCKED:0};checks.forEach(c=>summary[c.status]++);summary.TOTAL=checks.length;
+    const status=summary.FAIL?"FAIL":summary.BLOCKED?"BLOCKED":"PASS";
+    const inv=inventory(data,schema); const diagnostics=[];
+    if(status==="FAIL")diagnostics.push({code:"BACKUP-VALIDATION-FAILED",severity:"ERROR",title:"Inconsistências encontradas",message:`${summary.FAIL} verificação(ões) reprovaram. O arquivo não foi alterado.`,recommendation:"Preserve o backup original e gere nova exportação no EDUAI antes de qualquer recuperação.",related_checks:checks.filter(c=>c.status==="FAIL").map(c=>c.check_id).slice(0,30)});
+    if(status==="BLOCKED")diagnostics.push({code:schema>2?"SCHEMA-UNSUPPORTED":"SCHEMA-PARTIAL-COVERAGE",severity:"WARNING",title:"Validação incompleta por compatibilidade",message:"A cobertura do schema não permite homologação integral.",recommendation:"Não edite o JSON manualmente. Atualize o EDUTEST ou exporte backup em schema compatível.",related_checks:checks.filter(c=>c.status==="BLOCKED").map(c=>c.check_id).slice(0,30)});
+    inv.empty_groups.forEach(k=>diagnostics.push({code:"EMPTY-GROUP",severity:"INFO",title:"Coleção sem registros",message:`data.${k} está vazia; isso não é erro por si só.`,recommendation:"Nenhuma ação se a coleção estava vazia intencionalmente.",related_checks:[`DATA-${k.toUpperCase()}`]}));
+    if(inv.groups_with_counts===7&&inv.core_record_total===0)diagnostics.push({code:"BACKUP-EMPTY",severity:"WARNING",title:"Backup sem registros principais",message:"As sete coleções estão presentes, porém vazias.",recommendation:"Confirme no EDUAI se os dados deveriam estar vazios.",related_checks:GROUPS.map(g=>`DATA-${g[0].toUpperCase()}`)});
+    if(size!==null&&size>=MAX_BYTES*.8)diagnostics.push({code:"FILE-NEAR-SIZE-LIMIT",severity:"WARNING",title:"Arquivo próximo ao limite",message:`O arquivo usa ${size} bytes de um limite de ${MAX_BYTES}.`,recommendation:"Mantenha a validação local e confira o tamanho do arquivo.",related_checks:["INPUT-SIZE"]});
+    if(isoDate(exportedAt)&&Date.parse(exportedAt)>Date.now()+86400000)diagnostics.push({code:"EXPORT-DATE-FUTURE",severity:"WARNING",title:"Data de exportação no futuro",message:"exportedAt está mais de 24 horas à frente do relógio atual.",recommendation:"Confira data e fuso horário do aparelho.",related_checks:["META-EXPORTED-AT"]});
+    if(!diagnostics.length)diagnostics.push({code:"NO-ADDITIONAL-FINDINGS",severity:"INFO",title:"Nenhum alerta adicional",message:"Nenhum alerta extra identificado.",recommendation:"Mantenha o backup original em local privado.",related_checks:[]});
+    const diagnosticSummary={INFO:0,WARNING:0,ERROR:0};diagnostics.forEach(d=>diagnosticSummary[d.severity]++);
+    return {tool:"EDUTEST",validator:"EDUTEST EDUAI Backup Diagnostic",validator_version:VERSION,generated_at:new Date().toISOString(),source_file:source||null,input_file_size_bytes:size,
+      backup:{format:FORMAT,schema_version:Number.isInteger(schema)?schema:null,app_version:typeof appVersion==="string"?appVersion:null,exported_at:typeof exportedAt==="string"?exportedAt:null},
+      status,summary,data_inventory:inv,diagnostic_summary:diagnosticSummary,diagnostics,checks,
+      privacy:{read_only:true,personal_record_content_included:false,network_access_used:false,note:"O relatório contém metadados, contagens e caminhos; não reproduz registros pessoais."}};
+  }
+  function validateText(text,source="backup.json") {
+    if(typeof text!=="string")throw new Error("Entrada de texto inválida.");
+    const size=new TextEncoder().encode(text).length;
+    if(size>MAX_BYTES){const checks=[{check_id:"INPUT-SIZE",name:"Tamanho do arquivo",status:"FAIL",details:`Arquivo excede ${MAX_BYTES} bytes.`,evidence:["input.size"]}];return buildReport(source,size,null,null,null,checks);}
+    try{return validatePayload(parseStrictJson(text),source,size);}
+    catch(e){const checks=[{check_id:"INPUT-JSON",name:"Leitura do JSON",status:"FAIL",details:"Não foi possível ler JSON UTF-8 válido ou foram encontradas chaves repetidas.",evidence:["input"]}];return buildReport(source,size,null,null,null,checks);}
+  }
+  function comparePayloads(previous,current) {
+    const a=previous.data_inventory,b=current.data_inventory;const groups={};
+    let status="PASS";if(previous.status==="FAIL"||current.status==="FAIL")status="FAIL";else if(previous.status!=="PASS"||current.status!=="PASS"||previous.backup.schema_version!==current.backup.schema_version)status="BLOCKED";
+    GROUPS.forEach(([key,label])=>{const x=a.collections[key],y=b.collections[key];groups[key]={label,previous_count:x,current_count:y,delta:status==="PASS"&&Number.isInteger(x)&&Number.isInteger(y)?y-x:null};});
+    return {tool:"EDUTEST",comparison_version:VERSION,generated_at:new Date().toISOString(),status,
+      previous:{schema_version:previous.backup.schema_version,app_version:previous.backup.app_version,validation_status:previous.status},
+      current:{schema_version:current.backup.schema_version,app_version:current.backup.app_version,validation_status:current.status},
+      inventory_delta:{groups,previous_total:a.core_record_total,current_total:b.core_record_total,total_delta:status==="PASS"&&Number.isInteger(a.core_record_total)&&Number.isInteger(b.core_record_total)?b.core_record_total-a.core_record_total:null},
+      privacy:{record_values_compared:false,personal_record_content_included:false,note:"Somente metadados e quantidades por coleção foram comparados."},
+      next_step:"Uma variação de contagem não comprova perda nem criação indevida. Revise junto ao histórico de uso."};
+  }
+  root.EDUTESTBackupValidator={version:VERSION,parseStrictJson,validatePayload,validateText,comparePayloads};
+})(globalThis);
+</script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id); let lastValidation=null,lastCompare=null;
+  const read=async file=>{if(file.size>10*1024*1024)throw new Error("Arquivo excede o limite de 10 MB.");return await file.text();};
+  const statusClass=s=>s.toLowerCase();
+  function showReport(target,report){
+    target.className="status "+statusClass(report.status);target.classList.remove("hidden");
+    const s=report.summary;let html=`<b>${report.status}</b><div class="small">${s.PASS} PASS · ${s.FAIL} FAIL · ${s.BLOCKED} BLOCKED · ${s.TOTAL} verificações</div>`;
+    if(report.data_inventory){const inv=report.data_inventory;html+=`<div class="metrics"><div class="metric"><strong>${inv.core_record_total}</strong><span>registros principais</span></div><div class="metric"><strong>${inv.populated_groups.length}/7</strong><span>grupos preenchidos</span></div><div class="metric"><strong>${inv.habit_checkin_total??"—"}</strong><span>check-ins</span></div></div>`;}
+    html+='<div class="section-title">Diagnóstico</div>';
+    report.diagnostics.forEach(d=>html+=`<div class="item"><span class="tag ${d.severity}">${d.severity}</span><strong>${escapeHtml(d.title)}</strong><p>${escapeHtml(d.message)}</p><p class="muted">${escapeHtml(d.recommendation)}</p></div>`);
+    html+='<div class="section-title">Verificações</div>';
+    report.checks.forEach(c=>html+=`<div class="item"><span class="tag ${c.status==="PASS"?"INFO":c.status==="FAIL"?"ERROR":"WARNING"}">${c.status}</span><strong>${escapeHtml(c.name)}</strong><p>${escapeHtml(c.details)}</p></div>`);
+    target.innerHTML=html;
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function saveJson(obj,name){const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  $("backupFile").addEventListener("change",()=>{$("backupName").textContent=$("backupFile").files[0]?.name||"Nenhum arquivo selecionado";$ ("validateBtn").disabled=!$("backupFile").files.length;});
+  $("previousFile").addEventListener("change",()=>{$("previousName").textContent=$("previousFile").files[0]?.name||"Nenhum arquivo selecionado";toggleCompare();});
+  $("currentFile").addEventListener("change",()=>{$("currentName").textContent=$("currentFile").files[0]?.name||"Nenhum arquivo selecionado";toggleCompare();});
+  function toggleCompare(){$("compareBtn").disabled=!$("previousFile").files.length||!$("currentFile").files.length;}
+  $("validateBtn").addEventListener("click",async()=>{const f=$("backupFile").files[0];if(!f)return;$("validateBtn").disabled=true;try{lastValidation=EDUTESTBackupValidator.validateText(await read(f),null);showReport($("validationResult"),lastValidation);$("downloadBtn").disabled=false;}catch(e){alert(e.message||"Não foi possível ler o arquivo.");}finally{$("validateBtn").disabled=false;}});
+  $("downloadBtn").addEventListener("click",()=>{if(lastValidation)saveJson(lastValidation,"EDUTEST-backup-diagnostic-v0.6.0.json");});
+  $("compareBtn").addEventListener("click",async()=>{const a=$("previousFile").files[0],b=$("currentFile").files[0];if(!a||!b)return;$("compareBtn").disabled=true;try{const [ta,tb]=await Promise.all([read(a),read(b)]);const ra=EDUTESTBackupValidator.validateText(ta),rb=EDUTESTBackupValidator.validateText(tb);lastCompare=EDUTESTBackupValidator.comparePayloads(ra,rb);const comparisonSeverity=lastCompare.status==="PASS"?"INFO":lastCompare.status==="FAIL"?"ERROR":"WARNING";showReport($("compareResult"),{...lastCompare,summary:{PASS:lastCompare.status==="PASS"?1:0,FAIL:lastCompare.status==="FAIL"?1:0,BLOCKED:lastCompare.status==="BLOCKED"?1:0,TOTAL:1},data_inventory:{core_record_total:lastCompare.inventory_delta.current_total,populated_groups:[],core_group_count:7,habit_checkin_total:"—"},diagnostics:[{code:"COUNT-COMPARISON",severity:comparisonSeverity,title:"Comparação de quantidades",message:"Somente contagens foram comparadas.",recommendation:lastCompare.next_step}],checks:Object.entries(lastCompare.inventory_delta.groups).map(([key,g])=>({name:g.label,status:lastCompare.status,details:`${g.previous_count} → ${g.current_count} (Δ ${g.delta})`}))});$("downloadCompareBtn").disabled=false;}catch(e){alert(e.message||"Não foi possível comparar os arquivos.");}finally{$("compareBtn").disabled=false;}});
+  $("downloadCompareBtn").addEventListener("click",()=>{if(lastCompare)saveJson(lastCompare,"EDUTEST-backup-comparison-v0.6.0.json");});
+})();
+</script>
+</body>
+</html>
